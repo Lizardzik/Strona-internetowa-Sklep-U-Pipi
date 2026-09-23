@@ -1,18 +1,45 @@
 # Sklep U Pipi
-Prosta i szybka strona internetowa dla lokalnego sklepu spożywczego. Napisana w React.js i wdrożona na platformie Vercel. Priorytetem była optymalizacja pod telefony oraz wygoda w aktualizowaniu oferty.
 
-# Zawartość
-## Początek strony
-Górny baner z logo i nawigacją. Menu w wersji mobilnej zwija się do ikony i płynnie przewija ekran do wybranego działu.
+Prosta i responsywna strona internetowa typu Single Page Application stworzona dla lokalnego sklepu spożywczo-przemysłowego. Projekt zrealizowany w bibliotece React.js i wdrożony na platformie Vercel. Priorytetem była pełna czytelność na telefonach, spójna identyfikacja wizualna oparta na ciepłych barwach oraz intuicyjny dostęp do najważniejszych informacji o sklepie.
 
-## Godziny otwarcia
-Sekcja sprawdza na żywo status sklepu. Skrypt pobiera harmonogram z platformy Google i sam wylicza na podstawie zegarka klienta czy obiekt jest w danej chwili otwarty.
+## Funkcjonalności i sekcje
 
-## Asortyment i Galeria
-Karuzela pokazująca wnętrze budynku. Zdjęcia zapisano w formacie WebP. Zmniejsza to wagę plików o połowę i mocno przyspiesza działanie galerii na słabszym internecie.
+### Nawigacja 
+Przyklejony na stałe pasek nawigacyjny z efektem rozmytego tła. Zapewnia płynne przewijanie do poszczególnych sekcji. Na urządzeniach mobilnych posiada wysuwane menu hamburgerowe z blokadą przewijania tła strony i zamykaniem po kliknięciu poza obszar menu.
 
-## Okazje cenowe
-Lista promocji wczytywana z zewnętrznego pliku tekstowego. Umożliwia to szybką podmianę produktów bez ingerencji w główny kod.
+### Ekran powitalny 
+Minimalistyczny nagłówek z bezpośrednim wezwaniem do działania (CTA) prowadzącym do asortymentu i godzin otwarcia. Zoptymalizowany pod kątem szybkiego ładowania i spójnej hierarchii tekstu.
 
-## Kontakt i Opinie
-Dokładny adres podpięty pod mapę. Obok widnieją oceny kupujących wyciągane bezpośrednio z profili Google.
+### O nas
+Krótka prezentacja historii oraz rodzinnego charakteru sklepu, tworząca lokalny klimat wokół marki.
+
+### Asortyment i Galeria
+Automatyczny pokaz slajdów prezentujący wnętrze sklepu i ofertę. Zdjęcia skonwertowane do formatu WebP gwarantują lekkość i błyskawiczne wczytywanie na wolniejszych łączach komórkowych. Widok mobilny został oczyszczony ze zbędnych elementów nawigacyjnych, pozwalając na wygodne przeglądanie zdjęć.
+
+### Godziny otwarcia
+Karta sprawdzająca status sklepu na żywo. Skrypt weryfikuje aktualną godzinę klienta, wyświetla animowany wskaźnik otwarcia/zamknięcia i automatycznie wyróżnia ramką bieżący dzień tygodnia w układzie dostosowanym do wąskich ekranów.
+
+### Okazje cenowe
+Dynamiczna lista aktualnych promocji wczytywana z zewnętrznego pliku danych, co umożliwia błyskawiczną aktualizację asortymentu bez przebudowywania kodu.
+
+### Opinie
+Sekcja prezentująca oceny i komentarze klientów z wizytówki Google.
+
+### Kontakt i Usługi
+Praktyczne zestawienie informacji dla klienta:
+* Pełny adres wraz z bezpośrednim przyciskiem wyznaczania trasy w Google Maps.
+* Klikalny kontakt mailowy.
+* Interaktywna mapa dojazdu.
+* Lista dodatkowych usług.
+
+### Weryfikacja wieku
+Dyskretny komponent weryfikujący pełnoletność użytkownika przy wejściu na stronę.
+
+### Stopka (Footer)
+Estetyczne domknięcie strony z prawami autorskimi oraz podpisem i odnośnikiem do portfolio autora projektu.
+
+## Technologie
+
+* **React.js** – komponentowy interfejs użytkownika
+* **CSS3** – responsywny layout (Flexbox, CSS Grid), animacje oraz media queries
+* **Vercel** – hosting i automatyczny proces Continuous Deployment
