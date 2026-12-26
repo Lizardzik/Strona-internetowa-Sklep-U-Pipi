@@ -15,7 +15,7 @@ export default async function handler(req, res) {
 
   try {
     const response = await fetch(
-      `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=opening_hours&language=pl&region=pl&key=${apiKey}`
+      `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=current_opening_hours,opening_hours&language=pl&region=pl&key=${apiKey}`,
     );
 
     const data = await response.json();
@@ -24,10 +24,15 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: "Błąd Google API", details: data });
     }
 
-    const hours = data.result.opening_hours?.weekday_text || [];
-    const openNow = data.result.opening_hours?.open_now ?? null;
+    const activeHours =
+      data.result.current_opening_hours || data.result.opening_hours;
+    const hours = activeHours?.weekday_text || [];
+    const openNow = activeHours?.open_now ?? null;
 
-    res.setHeader("Cache-Control", "public, max-age=86400, must-revalidate");
+    res.setHeader(
+      "Cache-Control",
+      "public, s-maxage=3600, stale-while-revalidate=600",
+    );
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "GET");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");
