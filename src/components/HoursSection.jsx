@@ -2,73 +2,74 @@ import React, { useEffect, useState } from "react";
 import { Clock, ExternalLink } from "lucide-react";
 import "../components/css/HoursSection.css";
 
+const DAYS_PL = [
+  "niedziela",
+  "poniedziałek",
+  "wtorek",
+  "środa",
+  "czwartek",
+  "piątek",
+  "sobota",
+];
+
+const GOOGLE_MAPS_URL = "https://g.page/r/CaLR9b1QR5NmEAE/";
+
+const getCurrentDayName = () => DAYS_PL[new Date().getDay()];
+
+const isClosedLabel = (value = "") => /zamknięte|nieczynne|closed/i.test(value);
+
+const parseTimeToMinutes = (timeStr) => {
+  const match = timeStr.trim().match(/(\d{1,2}):(\d{2})/);
+  if (!match) return null;
+  return Number.parseInt(match[1], 10) * 60 + Number.parseInt(match[2], 10);
+};
+
+const calculateOpenStatus = (allHours, apiOpenNow) => {
+  if (apiOpenNow === false) return false;
+  if (!Array.isArray(allHours) || allHours.length === 0) {
+    return apiOpenNow === true ? true : null;
+  }
+
+  const currentDayName = getCurrentDayName();
+  const now = new Date();
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+  const todayHoursLine = allHours.find((line) =>
+    line.toLowerCase().startsWith(currentDayName),
+  );
+
+  if (!todayHoursLine) {
+    return apiOpenNow === true ? true : false;
+  }
+
+  const parts = todayHoursLine.split(":");
+  if (parts.length < 2) return apiOpenNow === true ? true : false;
+
+  const timeRange = parts.slice(1).join(":").trim();
+  if (isClosedLabel(timeRange)) return false;
+
+  const rangeLimits = timeRange.split(/[-–]/).map((t) => t.trim());
+  if (rangeLimits.length === 2) {
+    const openMinutes = parseTimeToMinutes(rangeLimits[0]);
+    const closeMinutes = parseTimeToMinutes(rangeLimits[1]);
+
+    if (openMinutes !== null && closeMinutes !== null) {
+      if (closeMinutes <= openMinutes) {
+        return currentMinutes >= openMinutes || currentMinutes < closeMinutes;
+      }
+      return currentMinutes >= openMinutes && currentMinutes < closeMinutes;
+    }
+  }
+
+  return apiOpenNow === true ? true : false;
+};
+
 const HoursSection = () => {
   const [hours, setHours] = useState([]);
+  const [apiOpenNow, setApiOpenNow] = useState(null);
   const [openStatus, setOpenStatus] = useState(null);
   const [hasError, setHasError] = useState(false);
   const [loading, setLoading] = useState(true);
-
-  const getCurrentDayName = () => {
-    const days = [
-      "niedziela",
-      "poniedziałek",
-      "wtorek",
-      "środa",
-      "czwartek",
-      "piątek",
-      "sobota",
-    ];
-    return days[new Date().getDay()].toLowerCase();
-  };
-
-  const parseTime = (timeStr) => {
-    const match = timeStr.trim().match(/(\d{1,2}):(\d{2})/);
-    if (match) {
-      return parseInt(match[1]) * 60 + parseInt(match[2]);
-    }
-    return null;
-  };
-
-  const calculateOpenStatus = (allHours) => {
-    if (!allHours || allHours.length === 0) return null;
-
-    const currentDayName = getCurrentDayName();
-    const now = new Date();
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
-
-    const todayHoursLine = allHours.find((line) =>
-      line.toLowerCase().startsWith(currentDayName),
-    );
-
-    if (!todayHoursLine) {
-      return false;
-    }
-
-    const timeParts = todayHoursLine.split(":");
-    if (timeParts.length < 2) return false;
-
-    const timeRange = timeParts.slice(1).join(":").trim();
-
-    if (
-      timeRange.toLowerCase().includes("zamknięte") ||
-      timeRange.toLowerCase().includes("closed")
-    ) {
-      return false;
-    }
-
-    const rangeLimits = timeRange.split(/[-–]/).map((t) => t.trim());
-
-    if (rangeLimits.length === 2) {
-      const openMinutes = parseTime(rangeLimits[0]);
-      const closeMinutes = parseTime(rangeLimits[1]);
-
-      if (openMinutes !== null && closeMinutes !== null) {
-        return currentMinutes >= openMinutes && currentMinutes < closeMinutes;
-      }
-    }
-
-    return false;
-  };
 
   const fetchGoogleHours = async () => {
     try {
@@ -80,18 +81,24 @@ const HoursSection = () => {
       }
 
       const data = await response.json();
+      const fetchedHours = Array.isArray(data?.hours) ? data.hours : [];
+      const fetchedOpenNow =
+        typeof data?.openNow === "boolean" ? data.openNow : null;
 
-      if (data && Array.isArray(data.hours) && data.hours.length > 0) {
-        setHours(data.hours);
+      if (fetchedHours.length > 0) {
+        setHours(fetchedHours);
+        setApiOpenNow(fetchedOpenNow);
         setHasError(false);
-        setOpenStatus(calculateOpenStatus(data.hours));
+        setOpenStatus(calculateOpenStatus(fetchedHours, fetchedOpenNow));
       } else {
         setHours([]);
+        setApiOpenNow(null);
         setHasError(true);
       }
     } catch (error) {
       console.error("Błąd pobierania godzin:", error);
       setHours([]);
+      setApiOpenNow(null);
       setHasError(true);
     } finally {
       setLoading(false);
@@ -100,29 +107,19 @@ const HoursSection = () => {
 
   useEffect(() => {
     fetchGoogleHours();
+  }, []);
+
+  useEffect(() => {
+    if (hours.length === 0 && apiOpenNow === null) return;
 
     const intervalId = setInterval(() => {
-      setHours((currentHours) => {
-        if (currentHours.length > 0) {
-          setOpenStatus(calculateOpenStatus(currentHours));
-        }
-        return currentHours;
-      });
+      setOpenStatus(calculateOpenStatus(hours, apiOpenNow));
     }, 60000);
 
     return () => clearInterval(intervalId);
-  }, []);
+  }, [hours, apiOpenNow]);
 
   const currentDay = getCurrentDayName();
-  const googleMapsUrl = "https://g.page/r/CaLR9b1QR5NmEAE/";
-
-  const isClosed = (timeString) => {
-    return (
-      timeString &&
-      (timeString.toLowerCase().includes("zamknięte") ||
-        timeString.toLowerCase().includes("closed"))
-    );
-  };
 
   return (
     <section id="hours" className="hours-section common-section-padding">
@@ -147,12 +144,12 @@ const HoursSection = () => {
                 >
                   {openStatus ? (
                     <>
-                      <span className="status-dot status-open"></span>
+                      <span className="status-dot status-open" />
                       OTWARTE
                     </>
                   ) : (
                     <>
-                      <span className="status-dot status-closed"></span>
+                      <span className="status-dot status-closed" />
                       ZAMKNIĘTE
                     </>
                   )}
@@ -179,7 +176,7 @@ const HoursSection = () => {
                   Ojej, mamy problem z pobraniem danych. <br />
                   <br />
                   <a
-                    href={googleMapsUrl}
+                    href={GOOGLE_MAPS_URL}
                     target="_blank"
                     rel="noreferrer"
                     style={{ color: "#d13b1f", textDecoration: "underline" }}
@@ -204,7 +201,7 @@ const HoursSection = () => {
                   const time = parts.slice(1).join(":").trim();
 
                   const isToday = day.toLowerCase() === currentDay;
-                  const isDayClosed = isClosed(time);
+                  const isDayClosed = isClosedLabel(time);
 
                   return (
                     <div

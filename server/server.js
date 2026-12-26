@@ -86,7 +86,7 @@ app.get("/api/google-hours", async (req, res) => {
 
   try {
     const response = await fetch(
-      `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=opening_hours&language=pl&region=pl&key=${apiKey}`,
+      `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=current_opening_hours,opening_hours&language=pl&region=pl&key=${apiKey}`,
     );
 
     const data = await response.json();
@@ -96,12 +96,15 @@ app.get("/api/google-hours", async (req, res) => {
       return res.status(500).json({ error: "Błąd Google API", details: data });
     }
 
-    const hours = data.result.opening_hours?.weekday_text || [];
-    const openNow = data.result.opening_hours?.open_now ?? null;
-
+    const activeHours =
+      data.result.current_opening_hours || data.result.opening_hours;
+    const hours = activeHours?.weekday_text || [];
+    const openNow = activeHours?.open_now ?? null;
+    const periods = activeHours?.periods || [];
     const result = {
       openNow,
       hours,
+      periods,
     };
 
     cache.hours.data = result;
